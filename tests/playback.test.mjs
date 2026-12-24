@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import ffmpeg from 'ffmpeg-static';
+import { Library, hashFile } from '../desktop/library.mjs';
+
+const run = promisify(execFile);
+test('HEVC playback cache preserves book and original, survives restart, and handles cancellation and failure', async () => {
+  const root = await fs.mkdtemp(path.resolve('../../work/playback-test-'));
+  const source = path.join(root, '原片.mp4');
+  await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=96x64:r=12',
+    '-t', '1', '-c:v', 'libx265', '-x265-params', 'pools=1:frame-threads=1', '-threads', '1', source], { windowsHide: true });
+  const originalHash = await hashFile(source);
+  const libraryRoot = path.join(root, 'library');
+  let lib = await new Library(libraryRoot, path.resolve('public/assets')).init();
+  try {
+    const scan = await lib.scanFolder(root, false);
+    const imported = lib.startImport({ token: scan.token, selected: scan.files.map(f => f.id), title: '相容播放測試', mode: 'link', sort: 'name' });
+    while (lib.job(imported.jobId).status === 'running') await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(lib.job(imported.jobId).status, 'complete');
+    const id = lib.job(imported.jobId).bookId;
+    const book = lib.raw(id), photo = book.photos[0];
+    const before = JSON.stringify(book);
+    assert.equal((await lib.startPlayback(photo.id)).status, 'running');
+    await lib.playback.task;
+    assert.equal((await lib.playbackStatus(photo.id)).status, 'complete');
+    const output = await lib.media(photo.id, 'playback');
+    const bytes = await fs.readFile(output);
+    assert.ok(bytes.includes(Buffer.from('avc1')), 'output must contain H.264');
+    await run(ffmpeg, ['-v', 'error', '-i', output, '-f', 'null', '-'], { windowsHide: true });
+    assert.equal(await hashFile(source), originalHash);
+    assert.equal(JSON.stringify(lib.raw(id)), before);
+    lib.close();
+    lib = await new Library(libraryRoot, path.resolve('public/assets')).init();
+    assert.equal((await lib.playbackStatus(photo.id)).status, 'complete');
+    assert.equal(await lib.media(photo.id, 'original'), source);
+    assert.equal(await lib.media(photo.id, 'playback'), output);
+    await assert.rejects(lib.startPlayback('../outside'), /編號/);
+    await fs.rm(output);
+    await lib.startPlayback(photo.id);
+    lib.cancelPlayback(photo.id);
+    await lib.playback.task;
+    assert.equal((await lib.playbackStatus(photo.id)).status, 'cancelled');
+    assert.equal(await fs.stat(output).catch(() => null), null);
+    const broken = path.join(root, '損壞.mp4'); await fs.writeFile(broken, 'broken');
+    await lib.playback.start(photo, broken); await lib.playback.task;
+    assert.equal((await lib.playbackStatus(photo.id)).status, 'failed');
+    await lib.startPlayback(photo.id); await lib.playback.task;
+    assert.equal((await lib.playbackStatus(photo.id)).status, 'complete');
+    assert.equal(JSON.stringify(lib.raw(id)), before);
+    assert.equal(await hashFile(source), originalHash);
+    const backup = path.join(root, '完整備份.zip');
+    await lib.backup(id, backup);
+    const restored = await lib.restore(backup);
+    assert.equal((await lib.playbackStatus(restored.photos[0].id)).status, 'idle');
+    await lib.startPlayback(restored.photos[0].id); await lib.playback.task;
+    assert.equal((await lib.playbackStatus(restored.photos[0].id)).status, 'complete');
+    const trashed = await lib.trashMedia({ bookId: id, revision: lib.raw(id).revision, photoIds: [photo.id] });
+    await lib.purgeMedia({ bookId: id, revision: trashed.revision, photoIds: [photo.id], confirm: '永久刪除書庫副本' });
+    assert.equal(await fs.stat(output).catch(() => null), null);
+    assert.equal(await hashFile(source), originalHash);
+  } finally { lib.close(); }
+});

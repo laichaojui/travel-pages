@@ -1,0 +1,6 @@
+.shared-reader-header{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 25px;background:#fbf8f0;color:#3f5137;border-bottom:1px solid #d8cfbb}
+.shared-reader-header strong{font:18px var(--serif)}.shared-reader-header span{font-size:12px}
+.shared-reader .reader-book-name{pointer-events:none}.shared-reader .reader-book-name svg{display:none}
+.shared-media{position:fixed;inset:4vh 10vw;z-index:100;background:#faf6ec;border:1px solid #d4c7ae;border-radius:8px;padding:24px;overflow:auto;box-shadow:0 0 0 20vw #20251d99}
+.shared-media>h2{font:20px var(--serif);margin:20px 0}.shared-media>p{white-space:pre-wrap;margin-top:15px;line-height:1.9}
+@media(max-width:700px){.shared-reader-header{padding:10px;font-size:12px}.shared-reader-header span{display:none}.shared-media{inset:12px;padding:15px}}

@@ -1,0 +1,10 @@
+.story-photo>.photo-open{position:absolute;inset:0;width:100%;height:100%;z-index:2;border:0;padding:0;background:transparent;border-radius:0}
+.story-photo>.photo-open:focus-visible{outline:3px solid #b17e4d;outline-offset:-3px}
+.photo-frame-tools{position:absolute;top:6px;right:6px;left:6px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;z-index:3;pointer-events:none}
+.photo-frame-tools>button{pointer-events:auto;min-height:32px;padding:5px 8px;border:1px solid #cbbba2;border-radius:5px;background:#fffaf0ed;color:#3e5137;font:12px/1.4 var(--serif);box-shadow:0 1px 5px #2a291d22}
+.photo-frame-tools>button:hover{background:#fffdf7;border-color:#8f9d7c}.photo-frame-tools>button:focus-visible{outline:2px solid #8d622e;outline-offset:2px}
+.story-photo.fit-adaptive{display:flex;align-items:center;justify-content:center;padding:0;border:0;box-shadow:none;background:transparent}
+.story-photo.fit-adaptive>img{max-width:100%;max-height:100%;object-fit:contain!important;object-position:center;background:#f6f0e4;flex-shrink:0;border:3px solid #fffaf0;box-shadow:0 2px 7px #3f34201c;box-sizing:border-box}
+.story-photo:focus-within .tile-caption{opacity:1}
+@media(max-width:900px){.photo-frame-tools>button{min-height:44px;padding:7px}}
+@media print{.photo-frame-tools,.photo-open{display:none!important}}

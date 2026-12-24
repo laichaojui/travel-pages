@@ -1,0 +1,4 @@
+Natural Earth land polygons (1:110 million), public domain. https://www.naturalearthdata.com/about/terms-of-use/
+Converted from world-atlas 2.0.2 land-110m.json using topojson-client 3.1.0. No street map or routing accuracy is implied.
+
+Country/state atlas polygons: Natural Earth admin-0 1:50m and admin-1 1:10m, downloaded 2026-12-14. Public domain, simplified for offline book display with topology preservation and coordinate rounding. https://www.naturalearthdata.com/about/terms-of-use/

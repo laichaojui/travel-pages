@@ -1,0 +1,5 @@
+GeoNames geographical data: https://www.geonames.org/
+Cities15000 and admin1CodesASCII downloaded from https://download.geonames.org/export/dump/ on 2026-12-12.
+Licensed under Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Travel Pages filters neighbourhood entries, selects alias names for search, adds Traditional Chinese display names for selected cities and regions, and suggests nearby major city centres. It does not determine administrative boundaries.
+Data is supplied as is without warranty of accuracy or completeness. Country display names use Unicode CLDR via Intl.DisplayNames.

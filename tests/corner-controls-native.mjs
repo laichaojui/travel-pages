@@ -1,0 +1,41 @@
+import {app,BrowserWindow} from 'electron';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const runtime=process.env.TRAVEL_PAGES_TEST_ASAR||path.resolve('.');
+const {Library}=await import(pathToFileURL(path.join(runtime,'desktop/library.mjs')).href);
+const fixture=JSON.parse(await fs.readFile('../../work/v0411-frame-fixture.json','utf8'));
+app.setPath('userData',path.join(fixture.root,'CornerTest'));app.on('window-all-closed',()=>{});
+app.whenReady().then(async()=>{
+ let lib,win;
+ try{
+  lib=await new Library(path.join(fixture.root,'Library'),path.join(runtime,'dist/client/assets'),path.join(runtime,'dist/shared')).init();
+  const book=await lib.get(fixture.bookId);book.pages.push({...book.pages[0],id:crypto.randomUUID()});
+  const images=Object.fromEntries(lib.raw(fixture.bookId).photos.map(p=>[p.id,pathToFileURL(p.thumb).href]));
+  const client=path.join(runtime,'dist/client'),safe=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+  let html=await fs.readFile(path.join(client,'index.html'),'utf8');
+  html=html.replaceAll('src="./','src="'+pathToFileURL(client+path.sep).href).replaceAll('href="./','href="'+pathToFileURL(client+path.sep).href);
+  const setup=`<script>const b=${safe(book)},images=${safe(images)};window.travel={desktop:true,list:async()=>[b],settings:async()=>({shelfDecorations:{frames:[]}}),get:async()=>b,save:async value=>value,appInfo:async()=>({version:'test'}),media:id=>images[id]};</script>`;
+  html=html.replace('<head>','<head>'+setup);const file=path.join(fixture.root,'corner.html');await fs.writeFile(file,html);
+  win=new BrowserWindow({show:false,width:1400,height:1000,useContentSize:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});await win.loadFile(file);
+  win.webContents.on('console-message',(_e,_level,message)=>console.log('Renderer:',message));
+  const wait=async expression=>{const start=Date.now();while(!await win.webContents.executeJavaScript(expression)){if(Date.now()-start>20000)throw Error('Timed out: '+expression);await new Promise(r=>setTimeout(r,50));}};
+  await wait(`!!document.querySelector('.volume-cover')`);await win.webContents.executeJavaScript(`document.querySelector('.volume-cover').click()`);
+  await wait(`!!document.querySelector('.cover-open-affordance')`);await win.webContents.executeJavaScript(`document.querySelector('.cover-open-affordance').click()`);
+  await wait(`document.querySelector('.physical-pagination span')?.textContent.includes('1–2')`);await new Promise(r=>setTimeout(r,1100));await win.webContents.executeJavaScript(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='首頁').click()`);
+  await wait(`document.querySelector('.physical-pagination span')?.textContent.includes('5–6')`);
+  await new Promise(r=>setTimeout(r,1100));
+  await win.webContents.executeJavaScript(`{window.testLabel=document.querySelector('.physical-pagination span').textContent;const r=document.querySelector('.physical-book').getBoundingClientRect();window.testRect={left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:r.right-4,clientY:r.top+4}));}`);
+  await new Promise(r=>setTimeout(r,600));
+  const idle=await win.webContents.executeJavaScript(`({label:document.querySelector('.physical-pagination span').textContent,folded:document.querySelectorAll('.stf__item.--flipping').length})`);
+  if(!idle.label.includes('5–6')||idle.folded)throw Error('Hover folded page: '+JSON.stringify(idle));
+  await win.webContents.executeJavaScript(`document.querySelector('.photo-enlarge').click()`);await wait(`!!document.querySelector('.original-photo-viewer')`);
+  await win.webContents.executeJavaScript(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='返回旅行書').click()`);await wait(`!document.querySelector('.original-photo-viewer')`);
+  await win.webContents.executeJavaScript(`document.querySelector('.photo-frame-fit').click()`);await new Promise(r=>setTimeout(r,300));
+  if(!await win.webContents.executeJavaScript(`document.querySelector('.physical-pagination span').textContent===window.testLabel`))throw Error('Photo control changed page');
+  await win.webContents.executeJavaScript(`{const r=window.testRect,block=document.querySelector('.stf__block');block.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,clientX:r.right-5,clientY:r.bottom-5}));window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:r.right-65,clientY:r.bottom-25}));window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:r.left+20,clientY:r.bottom-25}));window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,clientX:r.left+20,clientY:r.bottom-25}));}`);
+  await wait(`document.querySelector('.physical-pagination span')?.textContent.includes('7–8')`);
+  await fs.writeFile('../../work/v0412-corner-result.json',JSON.stringify({hoverSafe:true,enlargeAndFitStayOnPage:true,cornerDragWorks:true}));
+  console.log('Corner hover, photo buttons and intentional drag passed');win.destroy();lib.close();app.exit(0);
+ }catch(e){console.error(e);win?.destroy();lib?.close();app.exit(1);}
+});

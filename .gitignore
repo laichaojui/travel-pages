@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+delivery*/
+release*/
+*.exe
+
+# Local app data / user libraries (never commit personal photos or diaries)
+Library/
+library/
+data/
+storage.json
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Logs & temp
+*.log
+work/
+tmp/
+.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

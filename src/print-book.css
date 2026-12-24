@@ -1,0 +1,13 @@
+@page{size:180mm 254mm;margin:0}
+html:has(.print-book),body:has(.print-book){margin:0;padding:0;background:#faf6ec;width:180mm}
+.print-book .print-leaf{position:relative;width:180mm;height:254mm;overflow:hidden;container-type:inline-size;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.print-leaf:last-child{break-after:auto}
+.print-leaf>.story-face,.print-leaf>.hard-cover-face{width:100%;height:100%;margin:0}
+.print-book button{cursor:default}
+.print-book .cover-open-affordance,.print-book .media-offline,.print-book .photo-effect-badge{display:none}
+.print-book .media-play small{font-size:14px}
+.print-book .media-play svg{width:24px;height:24px}
+.print-book .tile-caption{max-height:30%;overflow:hidden}
+.print-appendix{padding:18mm;color:#30402f;font:12pt/1.9 var(--serif);background:#fffaf0}
+.print-appendix h1{font-size:23pt;margin-bottom:12mm}.print-appendix h2{font-size:14pt;break-after:avoid;margin:9mm 0 4mm}.print-appendix p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3mm 0}.print-appendix section{margin-bottom:8mm}
+@media print{.print-appendix{padding:0}body:has(.print-appendix){margin:18mm}html:has(.print-appendix){background:#fffaf0}}
